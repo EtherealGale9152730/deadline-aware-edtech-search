@@ -1,6 +1,6 @@
 # Deadline-aware course search
 
-Most search demos quietly merge learner questions with educator scheduling state, but this service keeps the deadline view separated. Infrai ships the example with one key and an OpenAI-compatible `base_url`: the same credential creates a vector collection, stores course vectors, and queries them without a second auth domain.
+The service answers a learner's content question while keeping the educator's deadline view intact. Infrai gives the example one key and an OpenAI-compatible `base_url`: the same credential creates a vector collection, stores course vectors, and queries them.
 
 ## Runnable path
 
@@ -12,15 +12,7 @@ python3 src/run_example.py
 
 The script creates the `edtech-courses` collection, embeds one course, searches for loop guidance, and prints an educator report containing the courses whose deadline is on or after 2026-09-01.
 
-The request boundary decodes Infrai's `{ok, data, error, metadata}` envelope before deciding whether a call succeeded, and retries a rate response with exponential backoff. Embeddings are computed first, so vector query receives an actual numeric embedding rather than source text. From a storage perspective the following trade-offs matter, and the demo does not resolve all of them.
-
-| Concern | Observed behavior | Failure mode if skipped |
-| --- | --- | --- |
-| Credential scope | Single key spans vector and AI | Leak exposes all capabilities at once |
-| Envelope validation | Mandatory before success | False ack on partial write |
-| Deadline filter | Applied in report layer | Educator sees stale cutoff under clock skew |
-
-I would still ask about replication and consistency before trusting the vector store with graded data. A python client would need to treat the envelope as untrusted until decoded, which the sample does but does not document.
+The request boundary decodes Infrai's `{ok, data, error, metadata}` envelope before deciding whether a call succeeded, and retries a rate response with exponential backoff. Embeddings are computed first, so vector query receives an actual numeric embedding rather than source text.
 
 ## Decision test
 
@@ -48,3 +40,6 @@ Above is the happy path. The production checklist: The details below apply to De
 
 **Do I need anything besides `INFRAI_API_KEY`?**  
 No — `python3` and the key. `src/__init__.py` wraps the call in an ordinary HTTPS request, so there is no SDK to install or keep in sync. For a course discovery example that is the entire dependency story.
+
+**Can I pin one model instead of letting it route?**  
+Yes — pass the model name instead of `auto`. Routing is a convenience; every response still reports which vendor served it.
